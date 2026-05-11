@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KilimoAI — Build Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green-dark: #1a3a2a;
+    --green-mid: #2d6a4f;
+    --green-bright: #52b788;
+    --green-light: #b7e4c7;
+    --green-pale: #d8f3dc;
+    --amber: #f4a261;
+    --amber-dark: #e07a36;
+    --red: #e63946;
+    --blue: #457b9d;
+    --bg: #f8faf9;
+    --surface: #ffffff;
+    --text: #1a2e22;
+    --text-muted: #5a7a65;
+    --border: #d0e8d8;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--green-dark);
+    color: #fff;
+    padding: 28px 40px 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid var(--green-bright);
+  }
+  .header-left { display: flex; flex-direction: column; gap: 4px; }
+  .logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--green-bright);
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    align-items: flex-end;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .stat-number {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--green-bright);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    background: var(--green-dark);
+    padding: 0 40px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .progress-track {
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green-bright);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .progress-labels span {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.05em;
+  }
+
+  /* MAIN LAYOUT */
+  .main { padding: 32px 40px; max-width: 1000px; }
+
+  /* PHASE */
+  .phase {
+    margin-bottom: 36px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .phase-header {
+    padding: 20px 24px;
+    background: var(--green-pale);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-header:hover { background: #c8e6d0; }
+  .phase-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--green-mid);
+    background: #fff;
+    border: 1px solid var(--green-light);
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .phase-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--green-dark);
+  }
+  .phase-meta {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .phase-duration {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 3px 8px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .phase-progress-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--green-mid);
+    color: #fff;
+    min-width: 48px;
+    text-align: center;
+  }
+  .phase-progress-pill.done { background: var(--green-bright); }
+  .phase-chevron {
+    width: 16px;
+    height: 16px;
+    color: var(--green-mid);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .phase.collapsed .phase-chevron { transform: rotate(-90deg); }
+
+  .phase-body { padding: 0; }
+  .phase.collapsed .phase-body { display: none; }
+
+  /* SECTION */
+  .section { border-bottom: 1px solid var(--border); }
+  .section:last-child { border-bottom: none; }
+  .section-header {
+    padding: 14px 24px 10px;
+    background: rgba(248,250,249,0.6);
+    border-bottom: 1px solid rgba(208,232,216,0.5);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .tag-backend { background: #dbeafe; color: #1e40af; }
+  .tag-db { background: #fef3c7; color: #92400e; }
+  .tag-api { background: #ede9fe; color: #4c1d95; }
+  .tag-frontend { background: #d1fae5; color: #065f46; }
+  .tag-integration { background: #fce7f3; color: #9d174d; }
+  .tag-infra { background: #f3f4f6; color: #374151; }
+  .tag-testing { background: #fff7ed; color: #9a3412; }
+  .section-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .section-tasks { padding: 4px 0 8px; }
+
+  /* TASK */
+  .task {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 24px;
+    border-bottom: 1px solid rgba(208,232,216,0.3);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .task:last-child { border-bottom: none; }
+  .task:hover { background: rgba(183,228,199,0.15); }
+  .task.done { opacity: 0.6; }
+
+  .task-check {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+  .task.done .task-check {
+    background: var(--green-bright);
+    border-color: var(--green-bright);
+  }
+  .task-check svg { display: none; }
+  .task.done .task-check svg { display: block; }
+
+  .task-content { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 2px;
+  }
+  .task.done .task-title {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .task-detail {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    font-family: var(--mono);
+  }
+
+  .task-effort {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: var(--bg);
+  }
+  .effort-half { border-color: #a7f3d0; color: #065f46; background: #ecfdf5; }
+  .effort-1 { border-color: var(--green-light); color: var(--green-mid); background: var(--green-pale); }
+  .effort-2 { border-color: #fcd34d; color: #92400e; background: #fffbeb; }
+  .effort-3 { border-color: #fca5a5; color: #991b1b; background: #fff5f5; }
+
+  /* RESET */
+  .toolbar {
+    padding: 16px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .toolbar-left {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+  .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  button {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transition: all 0.15s;
+  }
+  button:hover { background: var(--green-pale); border-color: var(--green-bright); }
+  button.primary {
+    background: var(--green-mid);
+    color: #fff;
+    border-color: var(--green-mid);
+  }
+  button.primary:hover { background: var(--green-dark); border-color: var(--green-dark); }
+  button.danger { color: var(--red); border-color: #fca5a5; }
+  button.danger:hover { background: #fff5f5; }
+
+  /* LEGEND */
+  .legend {
+    padding: 12px 40px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">KilimoAI · Build Tracker</div>
+    <h1>Full project execution plan</h1>
+  </div>
+  <div class="header-stats">
+    <div class="stat">
+      <div class="stat-number" id="stat-done">0</div>
+      <div class="stat-label">Completed</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="stat-total">0</div>
+      <div class="stat-label">Total tasks</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="stat-pct">0%</div>
+      <div class="stat-label">Progress</div>
+    </div>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <div class="progress-labels">
+    <span>Project start</span>
+    <span id="progress-label-mid">50%</span>
+    <span>Launch ready</span>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-left">Click any task to mark complete · Progress saves in browser</div>
+  <div class="toolbar-right">
+    <button onclick="expandAll()">Expand all</button>
+    <button onclick="collapseAll()">Collapse all</button>
+    <button onclick="exportProgress()" class="primary">Export progress</button>
+    <button onclick="resetAll()" class="danger">Reset all</button>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#ecfdf5;border:1px solid #a7f3d0"></div> Half day</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d8f3dc;border:1px solid #b7e4c7"></div> 1 day</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fffbeb;border:1px solid #fcd34d"></div> 2 days</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fff5f5;border:1px solid #fca5a5"></div> 3+ days</div>
+  <div class="legend-item" style="margin-left:8px"><span style="background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:3px;font-size:10px;font-family:monospace">BACKEND</span> Service tag</div>
+  <div class="legend-item"><span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:3px;font-size:10px;font-family:monospace">DB</span> Database</div>
+  <div class="legend-item"><span style="background:#d1fae5;color:#065f46;padding:2px 6px;border-radius:3px;font-size:10px;font-family:monospace">FRONTEND</span> UI/UX</div>
+</div>
+
+<div class="main" id="main"></div>
+
+<script>
+const PHASES = [
+  {
+    id: 'P0',
+    title: 'Phase 0 — Project setup & environment',
+    duration: 'Week 1',
+    sections: [
+      {
+        tag: 'infra', label: 'INFRA',
+        name: 'Development environment',
+        tasks: [
+          { id:'P0-1', title:'Initialise Git repository and project folder structure', detail:'Create /backend, /frontend, /scripts, /docs, /tests folders. Add .gitignore. Push to GitHub.', effort:'half' },
+          { id:'P0-2', title:'Install Python 3.11+, create virtual environment, install FastAPI + Uvicorn + SQLAlchemy + psycopg2 + Redis + Celery + Alembic', detail:'pip install all core packages. Pin versions in requirements.txt.', effort:'half' },
+          { id:'P0-3', title:'Install and configure PostgreSQL locally with PostGIS extension enabled', detail:'CREATE DATABASE kilimo_dev; CREATE EXTENSION postgis; Verify with SELECT postgis_version();', effort:'1' },
+          { id:'P0-4', title:'Install Redis locally and verify connection', detail:'redis-cli ping → PONG. Configure connection in config.py.', effort:'half' },
+          { id:'P0-5', title:'Set up environment variable management (.env file + python-dotenv)', detail:'Define: DATABASE_URL, REDIS_URL, SECRET_KEY, NASA_POWER_URL, SOILGRIDS_URL, ANTHROPIC_API_KEY, KACE_URL', effort:'half' },
+          { id:'P0-6', title:'Configure Alembic for database migrations', detail:'alembic init alembic. Set sqlalchemy.url in alembic.ini. Verify alembic current works.', effort:'half' },
+        ]
+      },
+      {
+        tag: 'infra', label: 'INFRA',
+        name: 'Project architecture skeleton',
+        tasks: [
+          { id:'P0-7', title:'Create FastAPI app entry point with routers structure', detail:'main.py → include routers: /auth, /farms, /recommendations, /market, /finance, /admin', effort:'half' },
+          { id:'P0-8', title:'Create base SQLAlchemy models file and shared config', detail:'database.py with engine, SessionLocal, Base. config.py with Settings class using pydantic-settings.', effort:'half' },
+          { id:'P0-9', title:'Write and run first Alembic migration (empty tables)', detail:'Verify migration runs without errors. Check tables exist in psql.', effort:'half' },
+          { id:'P0-10', title:'Set up Celery with Redis broker — verify task execution', detail:'Create celery_app.py. Write a test task. Run celery worker. Confirm task runs.', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P1',
+    title: 'Phase 1 — Database schema & models',
+    duration: 'Week 1–2',
+    sections: [
+      {
+        tag: 'db', label: 'DB',
+        name: 'Core table models (SQLAlchemy + PostGIS)',
+        tasks: [
+          { id:'P1-1', title:'Create Users model', detail:'id (UUID PK), phone_number (unique), name, language (en/sw), role (farmer/sacco/admin), created_at', effort:'half' },
+          { id:'P1-2', title:'Create Farms model with PostGIS geometry column', detail:'id, user_id (FK→Users), location (Geometry POINT, SRID 4326), area_acres, altitude_m, sub_location, created_at', effort:'1' },
+          { id:'P1-3', title:'Create Crops model (crop suitability database)', detail:'id, name, category, rain_min_mm, rain_max_mm, temp_min_c, temp_max_c, altitude_min_m, altitude_max_m, soil_types (JSONB), ph_min, ph_max, weeks_to_harvest, setup_cost_kes, yield_kg_per_acre, notes', effort:'1' },
+          { id:'P1-4', title:'Create ClimateCache and SoilCache models', detail:'Both: id, location (Geometry POINT), data (JSONB), fetched_at, expires_at. Add GiST spatial index on location column.', effort:'1' },
+          { id:'P1-5', title:'Create MarketPrices model', detail:'id, crop_id (FK), price_kes_per_kg, market_name, price_type (local/export), recorded_at', effort:'half' },
+          { id:'P1-6', title:'Create Recommendations model', detail:'id, farm_id (FK), user_id (FK), ranked_crops (JSONB), land_potential_score (int 0-100), season, created_at', effort:'half' },
+          { id:'P1-7', title:'Create FarmPlans model', detail:'id, recommendation_id (FK), crop_id (FK), phase_checklist (JSONB), input_suppliers (JSONB), buyers (JSONB), status, created_at', effort:'half' },
+          { id:'P1-8', title:'Create InputSuppliers and Buyers models', detail:'Suppliers: id, name, location (Geometry POINT), sub_location, crops_stocked (JSONB), phone, tier. Buyers: id, name, type, phone, crops_bought (JSONB), county.', effort:'1' },
+          { id:'P1-9', title:'Create SaccoPartners and LoanAssessments models', detail:'Sacco: id, name, contact_phone, county, api_webhook, active. Loans: id, farm_id, sacco_id, land_score, score_breakdown (JSONB), recommended_loan_kes, status, created_at.', effort:'1' },
+          { id:'P1-10', title:'Run all migrations and verify all tables + indexes in database', detail:'alembic upgrade head. Check all tables with \\dt in psql. Verify GiST indexes with \\di.', effort:'half' },
+        ]
+      },
+      {
+        tag: 'db', label: 'DB',
+        name: 'Seed data — Murang\'a crop database',
+        tasks: [
+          { id:'P1-11', title:'Research and compile crop requirements for 10 crops (Hass Avocado, Macadamia, Coffee, Tea, Passion fruit, French beans, Pyrethrum, Maize, Irish potato, Tomato)', detail:'For each: rainfall range, temp range, altitude range, soil types, pH, harvest weeks, setup cost/acre, yield/acre. Source: KALRO, FAO GAEZ.', effort:'3' },
+          { id:'P1-12', title:'Research and compile 15 more crops for Murang\'a zone', detail:'Banana, Capsicum, Kale, Spinach, Garlic, Ginger, Dragon fruit, Guava, Mango, Papaya, Chilli, Cucumber, Watermelon, Sunflower, Soya bean. Same fields.', effort:'3' },
+          { id:'P1-13', title:'Write seed script to populate Crops table', detail:'Python script: seeds/seed_crops.py. Run it. Verify 25-30 rows in DB.', effort:'1' },
+          { id:'P1-14', title:'Research and add 10 input suppliers in Murang\'a with GPS coordinates, crops stocked, phone numbers', detail:'Visit or call real agro-dealers. Get actual GPS from Google Maps. Store in seeds/seed_suppliers.py.', effort:'2' },
+          { id:'P1-15', title:'Research and add 8–10 buyers/exporters who buy in Murang\'a (aggregators, cooperatives, exporters)', detail:'Murang\'a Avocado Cooperative, Kakuzi, local market contacts. Add to seeds/seed_buyers.py.', effort:'2' },
+          { id:'P1-16', title:'Research and add 3–5 SACCO partners in Murang\'a as initial dataset', detail:'Get real SACCO names, contact persons, phone numbers. seeds/seed_saccos.py.', effort:'1' },
+          { id:'P1-17', title:'Research and seed initial market prices for top 10 crops (KACE data)', detail:'Pull current prices from KACE website or contact directly. seeds/seed_prices.py.', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P2',
+    title: 'Phase 2 — Auth service',
+    duration: 'Week 2',
+    sections: [
+      {
+        tag: 'backend', label: 'BACKEND',
+        name: 'Authentication & user management',
+        tasks: [
+          { id:'P2-1', title:'Create phone-number based registration endpoint (POST /auth/register)', detail:'Accept: phone, name, language. Hash phone. Create user record. Return JWT access token + refresh token.', effort:'1' },
+          { id:'P2-2', title:'Implement OTP via Africa\'s Talking SMS API (or Twilio)', detail:'POST /auth/send-otp: generate 6-digit OTP, store in Redis with 10-min TTL keyed by phone. POST /auth/verify-otp: verify OTP, return tokens.', effort:'2' },
+          { id:'P2-3', title:'Create login endpoint (POST /auth/login)', detail:'Accept phone + OTP. Validate. Return JWT. Implement token refresh endpoint (POST /auth/refresh).', effort:'1' },
+          { id:'P2-4', title:'JWT middleware — protect all non-public routes', detail:'Create auth_middleware.py. Decode JWT, attach user to request state. Apply to all routes except /auth/*.', effort:'1' },
+          { id:'P2-5', title:'Role-based access: farmer vs sacco vs admin', detail:'Decorator: require_role(\'sacco\') blocks farmers. Apply to SACCO dashboard endpoints and admin routes.', effort:'half' },
+          { id:'P2-6', title:'Write auth unit tests (register, OTP flow, login, token refresh, protected route)', detail:'Use pytest. Test happy paths and error paths (wrong OTP, expired token, duplicate registration).', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P3',
+    title: 'Phase 3 — External data services',
+    duration: 'Week 2–3',
+    sections: [
+      {
+        tag: 'integration', label: 'INTEGRATION',
+        name: 'NASA POWER API client',
+        tasks: [
+          { id:'P3-1', title:'Build NASA POWER API client (services/nasa_power.py)', detail:'Function: get_climate_data(lat, lng, start_date, end_date). Returns: rainfall, temp_min, temp_max, solar_radiation. Use async httpx.', effort:'1' },
+          { id:'P3-2', title:'Map NASA POWER response fields to KilimoAI climate schema', detail:'Parse: PRECTOTCORR (rainfall), T2M_MIN, T2M_MAX (temperature), ALLSKY_SFC_SW_DWN (solar). Return clean dict.', effort:'half' },
+          { id:'P3-3', title:'Build Redis caching layer for climate data', detail:'Cache key: f"climate:{lat:.3f}:{lng:.3f}:{season}". TTL: 24 hours. Check cache before API call. Store result after.', effort:'1' },
+          { id:'P3-4', title:'Test NASA POWER client with 5 real Murang\'a GPS coordinates', detail:'Test locations: Kigumo, Kangema, Maragwa, Murang\'a town, Kandara. Verify data looks correct for known farming zones.', effort:'half' },
+        ]
+      },
+      {
+        tag: 'integration', label: 'INTEGRATION',
+        name: 'SoilGrids API client',
+        tasks: [
+          { id:'P3-5', title:'Build ISRIC SoilGrids API client (services/soilgrids.py)', detail:'Function: get_soil_data(lat, lng). Calls SoilGrids REST API. Returns: pH, soil_class, organic_carbon, clay_content. 250m resolution.', effort:'1' },
+          { id:'P3-6', title:'Map SoilGrids response to KilimoAI soil schema', detail:'Extract: phh2o (pH), wrb_class (soil type), soc (organic carbon), clay. Handle API errors gracefully with fallback defaults.', effort:'half' },
+          { id:'P3-7', title:'Cache soil data in Redis (soil data changes slowly — 7-day TTL)', detail:'Cache key: f"soil:{lat:.3f}:{lng:.3f}". TTL: 7 days. Soil doesn\'t change daily — long cache is safe.', effort:'half' },
+          { id:'P3-8', title:'Test SoilGrids client with Murang\'a coordinates — verify soil types match known ground truth', detail:'Murang\'a is known for volcanic loam soils. Check API returns sensible values. Compare with KALRO soil maps.', effort:'half' },
+        ]
+      },
+      {
+        tag: 'integration', label: 'INTEGRATION',
+        name: 'Market price service',
+        tasks: [
+          { id:'P3-9', title:'Build market price fetcher (services/market_prices.py)', detail:'Manual weekly update for Phase 1: script to load prices from CSV into MarketPrices table. Build structure to later automate via KACE API or scraping.', effort:'1' },
+          { id:'P3-10', title:'Create Celery beat task for weekly price refresh', detail:'celery beat schedule: run price_sync every Monday 6am. Task reads from price source, updates DB table.', effort:'1' },
+          { id:'P3-11', title:'Build GET /market/prices endpoint', detail:'Returns: all current prices. Filter by crop_id or crop name. Returns price_kes_per_kg, market_name, recorded_at.', effort:'half' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P4',
+    title: 'Phase 4 — Farm management service',
+    duration: 'Week 3',
+    sections: [
+      {
+        tag: 'backend', label: 'BACKEND',
+        name: 'Farm CRUD endpoints',
+        tasks: [
+          { id:'P4-1', title:'POST /farms — create a new farm for the authenticated user', detail:'Accept: lat, lng, area_acres, sub_location name. Store as PostGIS POINT. Auto-compute altitude from elevation API (Open-Elevation or DEM tile).', effort:'1' },
+          { id:'P4-2', title:'GET /farms — list all farms for authenticated user', detail:'Returns list with id, location coords, area, sub_location, created_at. Include latest recommendation summary if exists.', effort:'half' },
+          { id:'P4-3', title:'GET /farms/{farm_id} — single farm detail', detail:'Returns full farm data plus last recommendation, land score, input suppliers nearby.', effort:'half' },
+          { id:'P4-4', title:'PUT /farms/{farm_id} — update farm details', detail:'Allow updating: area_acres, sub_location, notes. Location is immutable after creation.', effort:'half' },
+          { id:'P4-5', title:'Build reverse geocoding helper (lat/lng → sub-location name)', detail:'Use Nominatim (free OpenStreetMap geocoding). Function: get_sublocation(lat, lng) → "Kigumo, Murang\'a". Used when farmer drops a pin.', effort:'1' },
+          { id:'P4-6', title:'Input supplier proximity query (GET /farms/{id}/suppliers)', detail:'PostGIS ST_DWithin query: return all InputSuppliers within 25km of farm location. Ordered by distance. Include crops_stocked and phone.', effort:'1' },
+          { id:'P4-7', title:'Write farm service tests', detail:'Test: create farm, list farms, get farm, supplier proximity query. Use pytest with a test DB.', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P5',
+    title: 'Phase 5 — Matching engine (core product)',
+    duration: 'Week 3–4',
+    sections: [
+      {
+        tag: 'backend', label: 'BACKEND',
+        name: 'Scoring algorithm',
+        tasks: [
+          { id:'P5-1', title:'Build crop scoring function (engine/scorer.py)', detail:'Function: score_crop(farm_climate, farm_soil, crop). Compute 4 sub-scores: rainfall_score, temp_score, soil_score, altitude_score. Each returns 0–100.', effort:'1' },
+          { id:'P5-2', title:'Implement weighted aggregate score formula', detail:'total_score = (rainfall*0.35) + (temp*0.25) + (soil*0.25) + (altitude*0.15). Return score + breakdown dict per crop.', effort:'half' },
+          { id:'P5-3', title:'Implement scoring for rainfall compatibility', detail:'If farm_rain within crop range: 100. If within 20% outside range: scaled partial score. Outside 40%: 0. Handle both too-dry and too-wet cases.', effort:'1' },
+          { id:'P5-4', title:'Implement scoring for temperature, soil type, altitude (same pattern)', detail:'Same range-fit logic for each. Soil type: fuzzy match — if farm_soil in crop.soil_types list: 100, partial overlap: 60, mismatch: 0.', effort:'1' },
+          { id:'P5-5', title:'Build crop ranker (engine/ranker.py)', detail:'Function: rank_crops(farm_profile). Loops all crops, calls score_crop for each, filters out score < 50, sorts DESC, assigns confidence bands (80+: High, 65-79: Medium, 50-64: Possible). Returns top 7.', effort:'1' },
+          { id:'P5-6', title:'Attach economics to each ranked crop', detail:'For each ranked crop: fetch latest market price from DB. Compute: estimated_revenue = yield_per_acre * price_kes_per_kg. profit_estimate = revenue - setup_cost. roi_pct = profit/setup_cost * 100.', effort:'1' },
+          { id:'P5-7', title:'Unit test scoring engine with known Murang\'a scenarios', detail:'Test: Kigumo GPS (1450m altitude) should rank avocado and coffee High. Lowland (900m) should rank passion fruit and French beans high. Verify rankings make agronomic sense.', effort:'2' },
+        ]
+      },
+      {
+        tag: 'api', label: 'API',
+        name: 'Recommendation endpoint',
+        tasks: [
+          { id:'P5-8', title:'POST /recommendations — trigger a recommendation for a farm', detail:'Accept farm_id. Fetch farm. Fetch climate+soil (cache or API). Run ranker. Save result to Recommendations table. Return ranked crops + economics.', effort:'1' },
+          { id:'P5-9', title:'GET /recommendations/{id} — retrieve a saved recommendation', detail:'Returns full recommendation: ranked_crops list, land_potential_score, farm details, season, created_at.', effort:'half' },
+          { id:'P5-10', title:'GET /farms/{farm_id}/recommendations — list all recommendations for a farm', detail:'Paginated list. Sorted by created_at DESC. Each item: summary of top crop + score + date.', effort:'half' },
+          { id:'P5-11', title:'Compute land potential score (0–100) and save on recommendation', detail:'Formula: weighted_avg of top 3 crop scores + soil quality bonus + market price bonus. Represents overall land agricultural potential.', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P6',
+    title: 'Phase 6 — Economics & farm roadmap service',
+    duration: 'Week 4',
+    sections: [
+      {
+        tag: 'backend', label: 'BACKEND',
+        name: 'Farm roadmap generator',
+        tasks: [
+          { id:'P6-1', title:'Build roadmap template system (engine/roadmap.py)', detail:'For each crop in DB: define phase_templates dict with Phase1 (pre-planting checklist), Phase2 (growing calendar by week), Phase3 (harvest + selling steps). Stored as structured JSONB.', effort:'3' },
+          { id:'P6-2', title:'POST /plans — create a farm plan for a chosen crop', detail:'Accept recommendation_id + crop_id. Generate roadmap from template. Populate with: nearest input suppliers, matched buyers, seasonal calendar, estimated costs. Save FarmPlan.', effort:'2' },
+          { id:'P6-3', title:'GET /plans/{plan_id} — return full farm plan', detail:'Returns: phase_checklist (all steps), input_suppliers (with distance), buyers (with phone + price), timeline with dates based on current season.', effort:'half' },
+          { id:'P6-4', title:'PUT /plans/{plan_id}/step — mark a step in the plan as done', detail:'Accept step_id + status. Update phase_checklist JSONB. Track plan progress percentage. Used for farmer follow-through.', effort:'1' },
+          { id:'P6-5', title:'Build seasonal calendar helper', detail:'Function: get_planting_window(crop, current_month). Returns: optimal planting months (long rains = March-May, short rains = Oct-Nov). Used to generate dated step plan.', effort:'1' },
+          { id:'P6-6', title:'GET /plans/{plan_id}/suppliers — return input suppliers for this plan\'s crop', detail:'Spatial query: InputSuppliers within 25km that stock this specific crop. Return: name, phone, distance, what they stock.', effort:'half' },
+          { id:'P6-7', title:'GET /plans/{plan_id}/buyers — return buyers for this plan\'s crop', detail:'Return: all Buyers in Murang\'a who buy this crop. Include: type (cooperative/exporter/local market), phone, typical price.', effort:'half' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P7',
+    title: 'Phase 7 — Finance gateway (SACCO module)',
+    duration: 'Week 4–5',
+    sections: [
+      {
+        tag: 'backend', label: 'BACKEND',
+        name: 'Loan assessment service',
+        tasks: [
+          { id:'P7-1', title:'POST /finance/assess — generate a loan assessment for a farm', detail:'Accept farm_id + sacco_id. Fetch latest recommendation + land_score. Build score_breakdown: soil quality, climate suitability, market demand, farm size. Return LoanAssessment record.', effort:'2' },
+          { id:'P7-2', title:'Compute recommended loan amount from land potential', detail:'Formula: recommended_loan = land_score * area_acres * base_rate. base_rate = KES 15,000/acre for score 80+, scaled down for lower scores. Cap at KES 500,000.', effort:'1' },
+          { id:'P7-3', title:'GET /finance/assessments/{id} — return assessment detail', detail:'Returns: land_score (0-100), score_breakdown (4 components), recommended_loan_kes, farm summary, top 3 suitable crops with revenue estimates.', effort:'half' },
+          { id:'P7-4', title:'GET /finance/assessments — list all assessments for a SACCO (sacco role required)', detail:'SACCO officer sees all assessments requested against their SACCO. Sorted by created_at DESC. Include status (pending/approved/rejected by SACCO).', effort:'half' },
+          { id:'P7-5', title:'PUT /finance/assessments/{id}/status — SACCO updates assessment status', detail:'SACCO officer marks as approved/rejected/needs-info. This is the B2B workflow. Triggers notification to farmer.', effort:'1' },
+          { id:'P7-6', title:'POST /finance/request — farmer requests finance review', detail:'Farmer picks a plan + SACCO. Creates LoanAssessment with status pending. Triggers notification to SACCO.', effort:'half' },
+          { id:'P7-7', title:'Write finance service tests', detail:'Test: assessment creation, score calculation, SACCO status update, role enforcement (farmer cannot update status).', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P8',
+    title: 'Phase 8 — AI advisory service',
+    duration: 'Week 5',
+    sections: [
+      {
+        tag: 'integration', label: 'INTEGRATION',
+        name: 'LLM integration for natural language Q&A',
+        tasks: [
+          { id:'P8-1', title:'Build AI advisory service (services/ai_advisor.py)', detail:'Function: ask_advisor(question, farm_context, recommendation_context). Constructs prompt with farm data + top recommended crops. Calls Claude API (claude-sonnet-4-20250514). Returns answer.', effort:'1' },
+          { id:'P8-2', title:'Build context injection system — give the LLM only relevant farm data', detail:'Context builder: extract farm GPS, altitude, top 3 crops, land score. Construct system prompt: "You are an agronomist for Murang\'a County Kenya. This farm data: {context}." Max 1000 tokens context.', effort:'1' },
+          { id:'P8-3', title:'POST /advisory/ask — farmer asks a question about their farm or crops', detail:'Accept farm_id + question string. Build context. Call LLM. Return answer. Log question+answer to DB (for future fine-tuning data).', effort:'1' },
+          { id:'P8-4', title:'Implement rate limiting on advisory endpoint', detail:'Max 10 free questions/month per farmer (free tier). Premium: unlimited. Use Redis counter keyed by user_id + month.', effort:'half' },
+          { id:'P8-5', title:'Build advisory prompt templates for common questions', detail:'Templates for: "why was X recommended?", "when should I plant?", "what inputs do I need?", "what pests should I watch for?". These can answer without LLM — reduces API cost.', effort:'2' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P9',
+    title: 'Phase 9 — Notification service',
+    duration: 'Week 5',
+    sections: [
+      {
+        tag: 'backend', label: 'BACKEND',
+        name: 'SMS & push notifications',
+        tasks: [
+          { id:'P9-1', title:'Integrate Africa\'s Talking SMS API (services/sms.py)', detail:'Function: send_sms(phone, message). Used for: OTP, plan reminders, SACCO status updates. Configure AT credentials in .env.', effort:'1' },
+          { id:'P9-2', title:'Build Celery task for weekly farm plan reminders', detail:'Task: check all active farm plans, find steps due this week, send SMS reminder to farmer. Schedule: every Monday 8am via celery beat.', effort:'1' },
+          { id:'P9-3', title:'Build notification for SACCO assessment status change', detail:'When SACCO updates assessment status → trigger SMS to farmer: "Your loan assessment has been [approved/rejected] by [SACCO name]. Log into KilimoAI to see details."', effort:'half' },
+          { id:'P9-4', title:'Build seasonal crop advisory notifications', detail:'Celery task: at start of long rains (March) and short rains (October), send SMS to all farmers with a recommendation: "Your top crop this season: [crop]. Planting window: [dates]."', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P10',
+    title: 'Phase 10 — WhatsApp bot',
+    duration: 'Week 5–6',
+    sections: [
+      {
+        tag: 'integration', label: 'INTEGRATION',
+        name: 'WhatsApp Business API integration',
+        tasks: [
+          { id:'P10-1', title:'Set up WhatsApp Business API account (Meta Business Suite) or use Twilio WhatsApp sandbox for dev', detail:'Get webhook URL, verify token, access token. Configure in .env. Set up in Facebook Business Manager.', effort:'2' },
+          { id:'P10-2', title:'Build webhook endpoint (POST /webhooks/whatsapp)', detail:'Receive incoming messages. Parse: from, message_type, body. Route to bot handler. Return 200 immediately (async processing).', effort:'1' },
+          { id:'P10-3', title:'Build conversation state manager (Redis-based)', detail:'State key: f"wa_state:{phone}". States: START, AWAITING_LOCATION, AWAITING_FARM_SIZE, SHOWING_RESULTS, ASKING_QUESTION. TTL: 30 minutes.', effort:'2' },
+          { id:'P10-4', title:'Build bot command handler for main flow', detail:'HELLO → welcome + ask location. Location received → ask farm size → trigger recommendation → send top 3 crops with scores. Handle Swahili + English.', effort:'2' },
+          { id:'P10-5', title:'Build bot response formatter for crop recommendations', detail:'Format recommendation as WhatsApp text: "Mazao 3 bora kwa shamba lako:\n1. Avocado (88%) - KES 180K/acre\n2. Macadamia (74%) - KES 220K/acre\n3. Coffee (71%) - KES 95K/acre\nReply 1, 2, or 3 for full plan."', effort:'1' },
+          { id:'P10-6', title:'Build bot flow for farm plan delivery via WhatsApp', detail:'When farmer replies with crop number → send Phase 1 checklist (pre-planting steps) as numbered list. Then: "Reply NEXT for planting guide or INPUTS for where to buy seeds."', effort:'1' },
+          { id:'P10-7', title:'Test full WhatsApp flow end-to-end with a real phone number', detail:'Use WhatsApp sandbox. Test full flow: register → drop location → get recommendation → request plan → get supplier contacts. Fix all edge cases.', effort:'2' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P11',
+    title: 'Phase 11 — Mobile web app (farmer UI)',
+    duration: 'Week 6–8',
+    sections: [
+      {
+        tag: 'frontend', label: 'FRONTEND',
+        name: 'React app setup & core screens',
+        tasks: [
+          { id:'P11-1', title:'Initialise React app (Vite + React + TailwindCSS)', detail:'cd frontend && npm create vite@latest. Install: axios, react-router-dom, react-query, leaflet (for map). Configure Tailwind.', effort:'half' },
+          { id:'P11-2', title:'Build auth screens: phone entry + OTP verification', detail:'Screen 1: phone number input + language selector (English / Swahili). Screen 2: OTP input (6 digits). Handle: loading, error, resend OTP. Store JWT in localStorage.', effort:'2' },
+          { id:'P11-3', title:'Build home dashboard screen', detail:'Show: farmer name, list of farms, last recommendation summary per farm, quick action: "Get new recommendation." Minimal, clear, works on 5-inch screen.', effort:'2' },
+          { id:'P11-4', title:'Build farm creation screen with map pin', detail:'Leaflet map centred on Murang\'a. Farmer taps to drop pin. Show: GPS coordinates + auto-resolved sub-location name. Input: farm size in acres. Submit → POST /farms.', effort:'2' },
+          { id:'P11-5', title:'Build recommendation results screen', detail:'After farm created: trigger POST /recommendations. Show loading spinner. Then: ranked list of crops. Each crop card: name, confidence badge (High/Medium/Possible), est. revenue, setup cost.', effort:'2' },
+          { id:'P11-6', title:'Build crop detail + farm plan screen', detail:'Tap a crop → full detail: score breakdown, economics, planting calendar, Phase 1/2/3 checklist (expandable). "Get Finance" button → request SACCO assessment. "Find Inputs" → map of suppliers.', effort:'3' },
+          { id:'P11-7', title:'Build input suppliers map screen', detail:'Leaflet map showing farm pin + supplier pins within 25km. Tap supplier: show name, what they stock, phone (click-to-call). Distance from farm.', effort:'2' },
+          { id:'P11-8', title:'Build SACCO finance request screen', detail:'Show: land potential score (large number, 0-100). Score breakdown bars. Recommended loan amount. List of partner SACCOs. "Request Assessment" button → POST /finance/request.', effort:'2' },
+          { id:'P11-9', title:'Build advisory chat screen', detail:'Simple chat UI. Input: question box. Submit → POST /advisory/ask. Display AI answer in chat bubble. Show remaining free questions this month.', effort:'2' },
+          { id:'P11-10', title:'Swahili translation — i18n setup', detail:'Install i18next. Create en.json and sw.json translation files. Translate: all labels, buttons, messages, error strings. Language toggles in settings.', effort:'2' },
+          { id:'P11-11', title:'Make app PWA-ready (offline, installable)', detail:'Add manifest.json. Configure service worker (Workbox via vite-plugin-pwa). Cache: static assets + last recommendation data. Add "Install App" prompt banner.', effort:'2' },
+          { id:'P11-12', title:'Mobile UX polish: loading states, error handling, empty states', detail:'Every screen needs: loading skeleton, error state with retry, empty state with next action. Test on real Android phone at 2G speed.', effort:'2' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P12',
+    title: 'Phase 12 — SACCO dashboard (web)',
+    duration: 'Week 8–9',
+    sections: [
+      {
+        tag: 'frontend', label: 'FRONTEND',
+        name: 'SACCO partner web interface',
+        tasks: [
+          { id:'P12-1', title:'SACCO login screen (same auth but sacco role)', detail:'Separate login page at /sacco/login. After login: redirect to SACCO dashboard (not farmer dashboard). Middleware: redirect farmers away from /sacco/* routes.', effort:'1' },
+          { id:'P12-2', title:'Build SACCO assessment list screen', detail:'Table: farmer name, farm location, land score, recommended loan, status (pending/approved/rejected), date. Sortable, filterable by status. Click row → assessment detail.', effort:'2' },
+          { id:'P12-3', title:'Build assessment detail screen', detail:'Show: farm map pin, land score gauge (0-100), score breakdown (4 components with bar charts), top 3 crops + revenue estimates, recommended loan amount. Approve/Reject/Request Info buttons.', effort:'2' },
+          { id:'P12-4', title:'Build SACCO analytics overview screen', detail:'Cards: total assessments this month, average land score, total recommended credit, approval rate. Simple bar chart: assessments by status. No external chart library needed — use CSS bars.', effort:'2' },
+          { id:'P12-5', title:'PDF export for loan assessment reports', detail:'Button on assessment detail: "Export PDF". Use WeasyPrint (Python server-side) or html2pdf.js (client-side). Format: one-page report with farm data, scores, recommendation.', effort:'2' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P13',
+    title: 'Phase 13 — Admin panel',
+    duration: 'Week 9',
+    sections: [
+      {
+        tag: 'frontend', label: 'FRONTEND',
+        name: 'Data management for admin',
+        tasks: [
+          { id:'P13-1', title:'Build admin crop management screen (CRUD for crops table)', detail:'Table of all 25-30 crops. Edit any crop\'s requirements. Add new crops. This is how you maintain the crop database without touching the DB directly.', effort:'2' },
+          { id:'P13-2', title:'Build admin market price update screen', detail:'Table: all prices by crop. Edit price. Add new price entry. This is the weekly price maintenance workflow (until automated).', effort:'1' },
+          { id:'P13-3', title:'Build admin supplier + buyer management screen', detail:'CRUD for InputSuppliers and Buyers. Map view to verify GPS locations are correct. Add new suppliers as you onboard agro-dealers.', effort:'2' },
+          { id:'P13-4', title:'Build admin user list + SACCO partner management', detail:'List all users (farmers + saccos). Activate/deactivate SACCOs. View all farms and recommendations in the system.', effort:'1' },
+          { id:'P13-5', title:'Admin system stats dashboard', detail:'Cards: total users, farms, recommendations, farm plans, loan assessments. Daily signups chart. Most recommended crop this month.', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P14',
+    title: 'Phase 14 — Testing & quality',
+    duration: 'Week 9–10',
+    sections: [
+      {
+        tag: 'testing', label: 'TESTING',
+        name: 'Backend integration tests',
+        tasks: [
+          { id:'P14-1', title:'Full API integration test suite (pytest)', detail:'Test every endpoint: auth flow, farm creation, recommendation generation, plan creation, finance request, SACCO assessment update. Use test DB, isolated transactions.', effort:'3' },
+          { id:'P14-2', title:'Scoring engine accuracy tests with agronomic validation', detail:'For 10 known farms with known best crops (from county extension officers), verify engine recommends correctly. Acceptable: correct crop in top 3 = pass.', effort:'2' },
+          { id:'P14-3', title:'Load test: 100 simultaneous recommendation requests', detail:'Use Locust or k6. Simulate 100 concurrent farmers. Target: < 4s response on cold cache, < 500ms on warm cache. Fix any bottlenecks.', effort:'2' },
+          { id:'P14-4', title:'End-to-end test: full farmer journey on mobile web', detail:'Use real device (Android). Test: register → create farm (GPS pin) → get recommendation → create plan → request finance → use advisory chat. Document all bugs.', effort:'2' },
+          { id:'P14-5', title:'End-to-end test: SACCO journey', detail:'SACCO login → view assessment → approve → farmer gets notification. Test on desktop Chrome.', effort:'1' },
+          { id:'P14-6', title:'WhatsApp bot end-to-end test on production-like setup', detail:'Use real WhatsApp number. Run full bot flow. Test: location sharing, crop selection, plan delivery, error handling (unknown input).', effort:'2' },
+        ]
+      },
+      {
+        tag: 'testing', label: 'TESTING',
+        name: 'Security & edge cases',
+        tasks: [
+          { id:'P14-7', title:'Security review: SQL injection, XSS, JWT tampering, rate limiting', detail:'Test: parameterised queries (SQLAlchemy handles), no unescaped user input in responses, token expiry enforced, API endpoints rate-limited via slowapi.', effort:'2' },
+          { id:'P14-8', title:'Test offline behaviour on PWA (airplane mode simulation)', detail:'On Chrome DevTools: simulate offline. Verify: last recommendation still viewable, map shows cached data, graceful error for new requests.', effort:'1' },
+          { id:'P14-9', title:'Test API at slow 2G speeds (Chrome DevTools throttling)', detail:'Throttle to 2G. Verify: all key flows complete in under 30s. Optimise: compress responses (gzip), paginate large lists, lazy-load map tiles.', effort:'1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'P15',
+    title: 'Phase 15 — Deployment & launch',
+    duration: 'Week 10',
+    sections: [
+      {
+        tag: 'infra', label: 'INFRA',
+        name: 'Production infrastructure',
+        tasks: [
+          { id:'P15-1', title:'Set up production server on Railway or Render (FastAPI + PostgreSQL + Redis)', detail:'Create production project. Set all environment variables. Connect GitHub repo for auto-deploy on push to main branch.', effort:'1' },
+          { id:'P15-2', title:'Configure production PostgreSQL with PostGIS extension', detail:'Railway PostgreSQL: run CREATE EXTENSION postgis; on the production DB. Run all migrations: alembic upgrade head.', effort:'half' },
+          { id:'P15-3', title:'Deploy frontend to Vercel or Netlify', detail:'Connect GitHub frontend repo. Set VITE_API_URL to production API. Configure custom domain (kilimo.ai or similar). Enable HTTPS.', effort:'half' },
+          { id:'P15-4', title:'Run all seed scripts on production database', detail:'Seed: crops (25-30), input suppliers (10), buyers (8), SACCO partners (3-5), initial market prices. Verify data looks correct via admin panel.', effort:'1' },
+          { id:'P15-5', title:'Set up Celery worker on production (background tasks)', detail:'Configure Celery worker as a separate Railway service or Render background worker. Verify: price sync task, reminder SMS task run correctly.', effort:'1' },
+          { id:'P15-6', title:'Configure monitoring: Sentry for error tracking, uptime check', detail:'Install sentry-sdk in FastAPI. Set DSN from .env. Add uptime monitor (Better Uptime free tier or similar). Get SMS alert if API goes down.', effort:'1' },
+          { id:'P15-7', title:'Set up automated daily database backup', detail:'Railway: enable automatic backups. Or: Celery task to pg_dump and upload to S3 bucket daily at 3am. Verify restore works.', effort:'1' },
+          { id:'P15-8', title:'Configure WhatsApp webhook on production URL', detail:'Update Meta Business Suite webhook URL to production API. Verify webhook verification passes. Test with real WhatsApp message.', effort:'half' },
+          { id:'P15-9', title:'Launch checklist: smoke test all critical flows on production', detail:'Test on production: register, create farm, get recommendation, create plan, SACCO assessment, WhatsApp bot. Sign off when all pass.', effort:'1' },
+          { id:'P15-10', title:'Onboard first 3 agro-dealer partners — add to InputSuppliers via admin panel', detail:'Call agro-dealers. Get their GPS, stock list, phone. Add via admin UI. Verify they appear in farmer\'s supplier map.', effort:'1' },
+          { id:'P15-11', title:'Onboard first SACCO partner — create SACCO user account, brief them on dashboard', detail:'Create SACCO role account. Walk SACCO officer through dashboard. Test: they can view and update assessments. Get their feedback.', effort:'1' },
+        ]
+      }
+    ]
+  }
+];
+
+const EFFORT_MAP = { 'half': 'Half day', '1': '1 day', '2': '2 days', '3': '3+ days' };
+const EFFORT_CLASS = { 'half': 'effort-half', '1': 'effort-1', '2': 'effort-2', '3': 'effort-3' };
+
+let completed = new Set(JSON.parse(localStorage.getItem('kilimo_done') || '[]'));
+
+function save() { localStorage.setItem('kilimo_done', JSON.stringify([...completed])); }
+
+function toggleTask(id) {
+  if (completed.has(id)) completed.delete(id);
+  else completed.add(id);
+  save();
+  updateTaskEl(id);
+  updateStats();
+}
+
+function updateTaskEl(id) {
+  const el = document.getElementById('task-' + id);
+  if (!el) return;
+  if (completed.has(id)) el.classList.add('done');
+  else el.classList.remove('done');
+}
+
+function countAll() {
+  let total = 0, done = 0;
+  PHASES.forEach(p => p.sections.forEach(s => s.tasks.forEach(t => {
+    total++;
+    if (completed.has(t.id)) done++;
+  })));
+  return { total, done };
+}
+
+function updateStats() {
+  const { total, done } = countAll();
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label-mid').textContent = pct + '%';
+
+  PHASES.forEach(p => {
+    let pTotal = 0, pDone = 0;
+    p.sections.forEach(s => s.tasks.forEach(t => {
+      pTotal++; if (completed.has(t.id)) pDone++;
+    }));
+    const pill = document.getElementById('pill-' + p.id);
+    if (pill) {
+      const pp = pTotal ? Math.round(pDone/pTotal*100) : 0;
+      pill.textContent = pDone + '/' + pTotal;
+      if (pp === 100) pill.classList.add('done');
+      else pill.classList.remove('done');
+    }
+  });
+}
+
+function expandAll() { document.querySelectorAll('.phase').forEach(el => el.classList.remove('collapsed')); }
+function collapseAll() { document.querySelectorAll('.phase').forEach(el => el.classList.add('collapsed')); }
+function resetAll() {
+  if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+  completed.clear(); save();
+  document.querySelectorAll('.task').forEach(el => el.classList.remove('done'));
+  updateStats();
+}
+
+function exportProgress() {
+  const { total, done } = countAll();
+  let lines = [`KilimoAI Build Progress — ${done}/${total} tasks (${Math.round(done/total*100)}%)\n`, ''];
+  PHASES.forEach(p => {
+    let pDone = 0, pTotal = 0;
+    p.sections.forEach(s => s.tasks.forEach(t => { pTotal++; if (completed.has(t.id)) pDone++; }));
+    lines.push(`${p.id}: ${p.title} [${pDone}/${pTotal}]`);
+    p.sections.forEach(s => {
+      lines.push(`  ${s.name}`);
+      s.tasks.forEach(t => lines.push(`    [${completed.has(t.id) ? 'x' : ' '}] ${t.title}`));
+    });
+    lines.push('');
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'KilimoAI_progress.txt'; a.click();
+}
+
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+
+  PHASES.forEach(phase => {
+    const phaseEl = document.createElement('div');
+    phaseEl.className = 'phase';
+    phaseEl.id = 'phase-' + phase.id;
+
+    let sectionsHTML = '';
+    phase.sections.forEach(sec => {
+      let tasksHTML = '';
+      sec.tasks.forEach(t => {
+        const isDone = completed.has(t.id);
+        tasksHTML += `<div class="task${isDone ? ' done' : ''}" id="task-${t.id}" onclick="toggleTask('${t.id}')">
+          <div class="task-check">
+            <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+              <path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="task-content">
+            <div class="task-title">${t.title}</div>
+            <div class="task-detail">${t.detail}</div>
+          </div>
+          <div class="task-effort ${EFFORT_CLASS[t.effort]}">${EFFORT_MAP[t.effort]}</div>
+        </div>`;
+      });
+
+      sectionsHTML += `<div class="section">
+        <div class="section-header">
+          <span class="section-tag tag-${sec.tag}">${sec.label}</span>
+          <span class="section-name">${sec.name}</span>
+        </div>
+        <div class="section-tasks">${tasksHTML}</div>
+      </div>`;
+    });
+
+    phaseEl.innerHTML = `
+      <div class="phase-header" onclick="this.closest('.phase').classList.toggle('collapsed')">
+        <div class="phase-num">${phase.id}</div>
+        <div class="phase-title">${phase.title}</div>
+        <div class="phase-meta">
+          <span class="phase-duration">${phase.duration}</span>
+          <span class="phase-progress-pill" id="pill-${phase.id}">0/0</span>
+          <svg class="phase-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="phase-body">${sectionsHTML}</div>`;
+
+    main.appendChild(phaseEl);
+  });
+
+  updateStats();
+}
+
+render();
+</script>
+</body>
+</html>
